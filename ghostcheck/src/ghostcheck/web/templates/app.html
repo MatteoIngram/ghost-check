@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ a.company }} · ghostcheck{% endblock %}
+{% block content %}
+<p><a href="/">← All applications</a></p>
+<h1>{{ a.company }}</h1>
+<div class="muted">{{ a.role or "Role unknown" }}{% if a.req_id %} · Req {{ a.req_id }}{% endif %}{% if a.ats %} · via {{ a.ats }}{% endif %}</div>
+<p class="row-flex">
+  <span class="badge b-{{ a.status }}">{{ STATUS_LABELS[a.status] }}</span>
+  <span>{{ STAGE_LABELS[a.stage] }}</span>
+  <span class="muted">· silent {{ days_silent }} days</span>
+  {% if a.p_alive is not none %}<span class="muted">· P(still alive) {{ (a.p_alive * 100) | round | int }}%</span>{% endif %}
+</p>
+
+<div class="grid2">
+<div>
+  <h2>Timeline</h2>
+  <ul class="timeline panel">
+  {% for e in events %}
+    <li class="k-{{ e.kind }}{{ ' review' if e.needs_review }}">
+      <div><strong>{{ e.kind.replace("_", " ") | capitalize }}{% if e.stage %} · {{ STAGE_LABELS[e.stage] }}{% endif %}</strong>
+        <span class="muted">· {{ e.event_at[:10] }}</span>
+        {% if e.needs_review %}<span class="badge b-presumed_rejected">needs review</span>{% endif %}</div>
+      <div>{{ e.subject or e.summary }}</div>
+      {% if e.snippet %}<div class="note">{{ e.snippet }}</div>{% endif %}
+      <div class="note">
+        {% if e.message_id and not e.message_id.startswith("mbox-") and not e.message_id.startswith("demo-") %}
+        <a href="https://mail.google.com/mail/u/0/#all/{{ e.message_id }}" target="_blank" rel="noopener">Open in Gmail</a> ·
+        {% endif %}
+        matched by {{ e.match_method or "—" }}{% if e.confidence is not none %} · confidence {{ (e.confidence * 100) | round | int }}%{% endif %}
+      </div>
+    </li>
+  {% else %}
+    <li class="muted">No emails linked yet.</li>
+  {% endfor %}
+  </ul>
+</div>
+
+<div>
+  <h2>Override status</h2>
+  <form class="panel row-flex" method="post" action="/apps/{{ a.id }}/status">
+    <select name="manual_status">
+      <option value="auto" {{ 'selected' if not a.manual_status }}>Automatic (from emails)</option>
+      {% for s, label in STATUS_LABELS.items() %}
+      <option value="{{ s }}" {{ 'selected' if a.manual_status == s }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button>Save</button>
+  </form>
+
+  <h2>Edit</h2>
+  <form class="panel" method="post" action="/apps/{{ a.id }}/edit" style="display: grid; gap: 8px;">
+    <input name="company" value="{{ a.company }}" required>
+    <input name="role" value="{{ a.role or '' }}" placeholder="Role">
+    <textarea name="notes" rows="3" placeholder="Notes">{{ a.notes or '' }}</textarea>
+    <button>Save</button>
+  </form>
+
+  {% if others %}
+  <h2>Merge into another application</h2>
+  <form class="panel row-flex" method="post" action="/apps/{{ a.id }}/merge">
+    <select name="into_id">
+      {% for o in others %}<option value="{{ o.id }}">{{ o.company }}{% if o.role %} · {{ o.role }}{% endif %}</option>{% endfor %}
+    </select>
+    <button>Merge</button>
+  </form>
+  <p class="note">Use this when the same application was split in two.</p>
+  {% endif %}
+
+  <h2>Delete</h2>
+  <form method="post" action="/apps/{{ a.id }}/delete" onsubmit="return confirm('Delete this application and its events?')">
+    <button class="danger">Delete application</button>
+  </form>
+</div>
+</div>
+{% endblock %}

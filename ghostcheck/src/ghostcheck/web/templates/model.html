@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Silence model · ghostcheck{% endblock %}
+{% block content %}
+<h1>Silence model</h1>
+<p class="muted" style="max-width: 760px;">
+  For each stage, ghostcheck estimates π (the chance a company ever replies) and the typical reply time.
+  After <em>t</em> days of silence, P(still alive) = π·S(t) / (π·S(t) + 1 − π), where S(t) is the share of
+  replies that arrive later than <em>t</em>. Below {{ (threshold * 100) | int }}% the application is marked
+  presumed rejected. Estimates start from priors and move towards your own history as data builds up.
+</p>
+<table>
+  <thead><tr>
+    <th>Stage</th><th>Reply rate π</th><th>Median reply</th><th>Observations</th><th>Presumed after</th>
+    {% for d in days %}<th class="num">{{ d }}d</th>{% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.stage }}</td>
+    <td class="num">{{ (r.pi * 100) | round | int }}% <span class="note">prior {{ (r.prior_pi * 100) | round | int }}%</span></td>
+    <td class="num">{{ r.median | round(1) }}d <span class="note">prior {{ r.prior_median | round | int }}d</span></td>
+    <td class="num">{{ r.n }}</td>
+    <td class="num">{% if r.presume_after is not none %}{{ r.presume_after | round | int }}d{% else %}never{% endif %}</td>
+    {% for c in r.curve %}<td class="num">{{ c }}%</td>{% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="note">Columns on the right: P(still alive) after that many days of silence at each stage.</p>
+{% endblock %}

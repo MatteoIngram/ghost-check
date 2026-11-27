@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row-flex" style="justify-content: space-between;">
+  <div>
+    <h1>Applications</h1>
+    <div class="muted">
+      {% if last_sync %}Last synced {{ last_sync[:16].replace("T", " ") }} UTC{% if last_report %} · {{ last_report }}{% endif %}
+      {% else %}Not synced yet{% endif %}
+    </div>
+  </div>
+  <div class="row-flex">
+    {% if can_sync %}
+    <form method="post" action="/sync"><button class="primary" {% if syncing %}disabled{% endif %}>
+      {% if syncing %}Syncing…{% else %}Sync Gmail now{% endif %}</button></form>
+    {% endif %}
+  </div>
+</div>
+{% if sync_error %}<div class="flash">Last sync failed: {{ sync_error }}</div>{% endif %}
+{% if review_count %}<div class="flash">{{ review_count }} {{ "emails need" if review_count != 1 else "email needs" }} a quick check before they update an application. <a href="/review">Review</a></div>{% endif %}
+
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ kpis.total }}</div><div class="l">Applications</div></div>
+  <div class="kpi"><div class="v">{{ kpis.active }}</div><div class="l">Active</div></div>
+  <div class="kpi"><div class="v">{{ kpis.interviewing }}</div><div class="l">Interviewing</div></div>
+  <div class="kpi"><div class="v">{{ kpis.offers }}</div><div class="l">Offers</div></div>
+  <div class="kpi"><div class="v">{{ kpis.rejected }}</div><div class="l">Rejected</div></div>
+  <div class="kpi"><div class="v">{{ kpis.presumed }}</div><div class="l">Presumed rejected</div></div>
+  <div class="kpi"><div class="v">{{ kpis.response_rate }}%</div><div class="l">Got a human response</div></div>
+</div>
+
+<div class="grid2">
+<div>
+  <h2>Pipeline</h2>
+  <div class="filters">
+    <a href="/" class="{{ 'on' if not filter }}">All</a>
+    {% for s, label in STATUS_LABELS.items() %}
+    <a href="/?status={{ s }}" class="{{ 'on' if filter == s }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <br>
+  <table>
+    <thead><tr><th>Company</th><th>Stage</th><th>Status</th><th>Silent</th><th>P(still alive)</th></tr></thead>
+    <tbody>
+    {% for a in apps %}
+    <tr class="row" onclick="location.href='/apps/{{ a.id }}'">
+      <td><strong>{{ a.company }}</strong><br><span class="muted">{{ a.role or "Role unknown" }}</span></td>
+      <td>{{ STAGE_LABELS[a.stage] }}</td>
+      <td><span class="badge b-{{ a.status }}">{{ STATUS_LABELS[a.status] }}</span>{% if a.manual_status %} <span class="note">manual</span>{% endif %}</td>
+      <td class="num">{{ a.days_silent }}d</td>
+      <td class="num">
+        {% if a.p_alive is not none %}
+          {% set pct = (a.p_alive * 100) | round | int %}
+          <span class="bar"><span style="width: {{ pct }}%; background: {{ '#1a7f4b' if pct >= 60 else ('#b26a00' if pct >= 25 else '#c0362c') }}"></span></span>{{ pct }}%
+          {% if a.presume_in is not none %}<br><span class="note">presumed in ~{{ a.presume_in }}d if silent</span>{% endif %}
+        {% elif a.status == "presumed_rejected" %}<span class="note">below {{ (threshold * 100) | int }}%</span>
+        {% else %}<span class="muted">—</span>{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">No applications yet. Run a sync, or add one manually.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div>
+  <h2>Funnel</h2>
+  <table class="funnel">
+    {% set top = funnel[0][1] or 1 %}
+    {% for label, n in funnel %}
+    <tr><td style="width: 45%">{{ label }}</td><td><div class="fbar" style="width: {{ (100 * n / top) | round | int }}%"></div></td><td class="n">{{ n }}</td></tr>
+    {% endfor %}
+  </table>
+  <p class="note">Applications that went through each stage.</p>
+
+  <h2>Add manually</h2>
+  <form class="panel" method="post" action="/apps/new">
+    <div style="display: grid; gap: 8px;">
+      <input name="company" placeholder="Company" required>
+      <input name="role" placeholder="Role">
+      <label class="note">Applied on <input type="date" name="applied_on"></label>
+      <button>Add application</button>
+    </div>
+  </form>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Review · ghostcheck{% endblock %}
+{% block content %}
+<h1>Review</h1>
+<p class="muted">These emails were low-confidence or ambiguous, so they don't affect any application until you confirm them.</p>
+{% for e in events %}
+<div class="panel" style="margin-bottom: 14px;">
+  <div><strong>{{ e.subject or e.summary }}</strong> <span class="muted">· {{ e.event_at[:10] }} · {{ e.from_addr }}</span></div>
+  {% if e.snippet %}<div class="note" style="margin: 6px 0;">{{ e.snippet }}</div>{% endif %}
+  <div class="note">Classifier: {{ e.kind.replace("_", " ") }}{% if e.stage %} · {{ STAGE_LABELS[e.stage] }}{% endif %}
+    · confidence {{ ((e.confidence or 0) * 100) | round | int }}% · matched by {{ e.match_method }}</div>
+  <form method="post" action="/events/{{ e.id }}/resolve" class="row-flex" style="margin-top: 10px;">
+    <select name="application_id">
+      {% for a in apps %}<option value="{{ a.id }}" {{ 'selected' if a.id == e.application_id }}>{{ a.company }}{% if a.role %} · {{ a.role }}{% endif %}</option>{% endfor %}
+    </select>
+    <select name="kind">
+      {% for k in kinds %}<option value="{{ k }}" {{ 'selected' if k == e.kind }}>{{ k.replace("_", " ") }}</option>{% endfor %}
+    </select>
+    <select name="stage">
+      <option value="">no stage</option>
+      {% for s in STAGES %}<option value="{{ s }}" {{ 'selected' if s == e.stage }}>{{ STAGE_LABELS[s] }}</option>{% endfor %}
+    </select>
+    <button class="primary" name="action" value="confirm">Confirm</button>
+    <button name="action" value="noise">Not job-related</button>
+  </form>
+</div>
+{% else %}
+<div class="panel muted">Nothing to review.</div>
+{% endfor %}
+{% endblock %}

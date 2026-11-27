@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ghostcheck{% endblock %}</title>
+<style>
+  :root {
+    --bg: #f7f7f8; --panel: #fff; --text: #1d1d1f; --muted: #6b6b73; --line: #e3e3e8;
+    --accent: #2f5bea; --green: #1a7f4b; --red: #c0362c; --amber: #b26a00; --grey: #8a8a93;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  header .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+  header a.brand { font-weight: 700; font-size: 16px; color: var(--text); text-decoration: none; }
+  nav a { color: var(--muted); text-decoration: none; margin-right: 16px; }
+  nav a:hover, nav a.on { color: var(--text); }
+  .pill-count { background: var(--red); color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
+  main { padding: 24px 0 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  .muted { color: var(--muted); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; background: #fbfbfc; }
+  tr:last-child td { border-bottom: none; }
+  tr.row:hover { background: #fafbff; cursor: pointer; }
+  a { color: var(--accent); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .b-active { background: #e8efff; color: var(--accent); }
+  .b-offer { background: #e3f5eb; color: var(--green); }
+  .b-rejected { background: #fbe9e7; color: var(--red); }
+  .b-presumed_rejected { background: #fff3e0; color: var(--amber); }
+  .b-withdrawn { background: #efeff2; color: var(--grey); }
+  .bar { width: 90px; height: 6px; background: var(--line); border-radius: 3px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .bar > span { display: block; height: 100%; border-radius: 3px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 18px 0 8px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .kpi .v { font-size: 24px; font-weight: 700; }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .filters a { margin-right: 10px; color: var(--muted); text-decoration: none; font-size: 13px; }
+  .filters a.on { color: var(--text); font-weight: 600; }
+  button, .btn { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; cursor: pointer; color: var(--text); text-decoration: none; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.danger { color: var(--red); }
+  input, select, textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .row-flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  .timeline { list-style: none; padding: 0; margin: 0; }
+  .timeline li { padding: 12px 0 12px 18px; border-left: 2px solid var(--line); position: relative; }
+  .timeline li::before { content: ""; position: absolute; left: -6px; top: 17px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .timeline li.k-rejection::before { background: var(--red); }
+  .timeline li.k-offer::before { background: var(--green); }
+  .timeline li.review { background: #fffaf0; }
+  .funnel td.n { width: 50px; text-align: right; font-variant-numeric: tabular-nums; }
+  .funnel .fbar { height: 10px; background: var(--accent); border-radius: 2px; opacity: .8; }
+  .note { font-size: 12px; color: var(--muted); }
+  .flash { background: #fff3e0; border: 1px solid #f3d19c; padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="/">ghostcheck</a>
+  <nav>
+    <a href="/">Applications</a>
+    <a href="/review">Review{% set rc = review_count_fn() %}{% if rc %}<span class="pill-count">{{ rc }}</span>{% endif %}</a>
+    <a href="/model">Silence model</a>
+  </nav>
+</div></header>
+<main><div class="wrap">
+{% block content %}{% endblock %}
+</div></main>
+</body>
+</html>
